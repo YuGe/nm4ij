@@ -1,0 +1,218 @@
+{
+  generate=[names="short"]
+  parserClass="me.yuge.nonmem.parser.NonmemParser"
+  parserUtilClass="me.yuge.nonmem.parser.NonmemParserUtil"
+
+  extends="com.intellij.extapi.psi.ASTWrapperPsiElement"
+
+  psiClassPrefix="Nonmem"
+  psiImplClassSuffix="Impl"
+  psiPackage="me.yuge.nonmem.psi"
+  psiImplPackage="me.yuge.nonmem.psi.impl"
+
+  elementTypeHolderClass="me.yuge.nonmem.psi.NonmemTypes"
+  elementTypeClass="me.yuge.nonmem.psi.NonmemElementType"
+  tokenTypeClass="me.yuge.nonmem.psi.NonmemTokenType"
+
+  // Keywords ('THETA', '.EQ.', 'ENDIF', ...) are not lexer tokens: the generated parser matches them
+  // by token text (case-insensitively), so the lexer only has to split them correctly.
+  // Record names and abbreviable options use <<prefixOf "...">> (see NonmemParserUtil).
+  tokens = [
+    OP_ASSIGN="="
+    OP_PLUS="+"
+    OP_MINUS="-"
+    OP_MUL="*"
+    OP_POWER="**"
+    OP_QUOTIENT="/"
+    COMMA=","
+    LEFT_PAREN="("
+    RIGHT_PAREN=")"
+    DOLLAR="$"
+    DOT="."
+
+    comment="regexp:;.*"
+    number="regexp:(\d+(\.\d*)?|\.\d+)([EeDd][+-]?\d+)?"
+    logic_op="regexp:\.(EQN?|NEN?|LT|LE|GT|GE|AND|OR|NOT)\."
+    compare_op="regexp:<=|>=|==|/=|<|>"
+    table_format="regexp:(,|s|space|t|tab)(F\d+\.\d+|G\d+\.\d+|((\d+P)?E|ES|EN)\d+\.\d+(E\d+)?)"
+    verbatim="regexp:\"[^\r\n]*"
+    line_continuation="regexp:&[ \t]*(;.*)?"
+    id="regexp:[A-Za-z_]\w*"
+    string="regexp:('[^';\r\n]*')|(\"[^\";\r\n]*\")"
+  ]
+
+  extends('.*_record') = record
+  extends('.*_named_param') = named_param
+  extends('option_param') = named_param
+
+  // Readable "... expected" messages instead of rule names.
+  name("abbr_code_(or|and|compare|plus|mul|power)_expr") = "operator"
+  name("abbr_code_expr") = "expression"
+  name("abbr_code") = "statement"
+}
+
+nonmem ::= nonmem_record *
+
+private newline ::= &<<isNewline>>
+private space ::= &<<isSpace>>
+
+private nonmem_record ::= !<<eof>> '$' record {
+  pin=1 recoverWhile=nonmem_record_recover
+}
+private nonmem_record_recover ::= !'$'
+
+// Option names are not checked by the grammar: NONMEM has hundreds of options and most can be
+// abbreviated. Unknown names are reported by NonmemUnknownOptionInspection instead.
+
+// Order matters where one name is a prefix of another: theta_record must not see "$THETAP".
+record ::= sizes_record | problem_record | data_record | input_record |
+    subroutine_record | model_record  | abbr_record | pk_record | des_record |
+    pred_record | error_record | code_record | theta_record | omega_record | sigma_record |
+    prior_value_record | estimation_record | covariance_record | simulation_record | table_record |
+    file_record | generic_record
+
+private signed_number ::= '-'? number
+
+// ---------------------------------------------------------------- options
+// NAME, NAME(args) or NAME=value
+option_param ::= option_file | id option_args? ('=' option_value)?
+private option_file ::= ('FILE' | 'MSFO' | 'PARAFILE' | 'OTHER') '=' file_param
+private option_args ::= '(' <<anything !(')' | '$')>>? ')'
+private option_value ::= option_args | id option_args | <<anything !(newline | '(' | ')' | ',' | '$') !space>>
+
+// ---------------------------------------------------------------- $SIZES
+sizes_record ::= << prefixOf "SIZES" >> option_param *
+
+// ---------------------------------------------------------------- $PROBLEM
+problem_record ::= << prefixOf "PROBLEM" >> problem_option_param?
+problem_option_param ::= <<anything !newline>>
+
+// ---------------------------------------------------------------- $DATA
+data_record ::= << prefixOf "DATA" >> data_file_param data_format_param? (data_named_param | option_param)*
+data_file_param ::= file_param | '*'
+// Fortran format list, e.g. (2F10.0,3E12.4); only checked loosely.
+data_format_param ::= '(' <<anything !(')' | newline)>> ')'
+data_named_param ::= data_char_param '=' (data_logic_param | id | '@' | '#' | string)
+private data_char_param ::= 'IGNORE' | 'ACCEPT'
+private data_logic_param ::= '(' data_logic_item (','? data_logic_item)* ')'
+private data_logic_item ::= (input_reserved_param | pk_reserved_param | id) abbr_code_compare_op (signed_number | id | string)
+
+// ---------------------------------------------------------------- $INPUT
+input_record ::= << prefixOf "INPUT" >> input_named_param +
+input_named_param ::= (input_reserved_param | id) ('=' (input_reserved_param | id))?
+input_reserved_param ::= 'ID' | 'DV' | 'MDV' | 'TIME' | 'DATE' | 'AMT' | 'RATE' | 'EVID' | 'CMT' | 'II' | 'ADDL' | 'SS'
+
+// ---------------------------------------------------------------- $SUBROUTINES
+subroutine_record ::= << prefixOf "SUBROUTINES" >> option_param *
+
+// ---------------------------------------------------------------- $MODEL
+model_record ::= << prefixOf "MODEL" >> option_param *
+
+// ---------------------------------------------------------------- $ABBR
+abbr_record ::= << prefixOf "ABBR" >> (abbr_param | option_param)*
+abbr_param ::= 'DECLARE' ('INTEGER' | 'DOWHILE')* abbr_declare_item (',' abbr_declare_item)*
+private abbr_declare_item ::= id ('(' number (',' number)* ')')?
+
+// ---------------------------------------------------------------- abbreviated code
+pk_record ::= << prefixOf "PK" >> abbr_code +
+des_record ::= << prefixOf "DES" >> abbr_code +
+error_record ::= << prefixOf "ERROR" >> abbr_code +
+pred_record ::= << prefixOf "PRED" >> abbr_code +
+// Other records containing abbreviated code.
+code_record ::= (<< prefixOf "INFN" >> | << prefixOf "AESINITIAL" >> | << prefixOf "AES" >> | << prefixOf "MIX" >>) abbr_code +
+
+abbr_code ::= abbr_code_statement
+private abbr_code_statement ::= abbr_code_verbatim | abbr_code_if | abbr_code_do_while | abbr_code_call | abbr_code_exit
+    | abbr_code_equation | abbr_code_bad_line
+// A line starting with '"' is Fortran code copied verbatim by NM-TRAN.
+abbr_code_verbatim ::= verbatim
+// A line that is not a statement becomes one error element; parsing resumes on the next line.
+private abbr_code_bad_line ::= <<errorLine "Statement expected">>
+
+private abbr_code_block ::= (!abbr_code_block_end abbr_code_block_item)*
+private abbr_code_block_item ::= abbr_code_else_if | 'ELSE' | abbr_code_statement
+private abbr_code_block_end ::= 'ENDIF' | 'ENDDO' | ('END' ('IF' | 'DO')) | '$'
+private abbr_code_else_if ::= 'ELSE' 'IF' '(' abbr_code_expr ')' 'THEN'
+
+// "IF (c) X=1" keeps the equation as a sibling statement; "IF (c) THEN ... ENDIF" owns its block.
+// Pinned, so that e.g. a missing ENDIF is reported as such instead of discarding the whole IF.
+abbr_code_if ::= 'IF' '(' abbr_code_expr ')' abbr_code_then_block? {pin=1}
+private abbr_code_then_block ::= 'THEN' abbr_code_block ('ENDIF' | 'END' 'IF') {pin=1}
+abbr_code_do_while ::= ('DOWHILE' | 'DO' 'WHILE') '(' abbr_code_expr ')' abbr_code_block ('ENDDO' | 'END' 'DO') {pin=1}
+abbr_code_call ::= 'CALL' id ('(' (abbr_code_expr (',' abbr_code_expr)*)? ')')?
+abbr_code_exit ::= ('EXIT' (number number?)?) | 'RETURN'
+
+abbr_code_equation ::= (abbr_code_variable | abbr_code_function | abbr_code_reference) '=' abbr_code_expr {pin=2}
+
+// Expressions, from the lowest to the highest precedence:
+//   .OR.  <  .AND.  <  .NOT.  <  comparison  <  + -  <  * /  <  unary + -  <  ** (right associative)
+private abbr_code_expr ::= abbr_code_and_factor abbr_code_or_expr *
+left abbr_code_or_expr ::= '.OR.' abbr_code_and_factor
+private abbr_code_and_factor ::= abbr_code_not_factor abbr_code_and_expr *
+left abbr_code_and_expr ::= '.AND.' abbr_code_not_factor
+private abbr_code_not_factor ::= abbr_code_not_expr | abbr_code_compare_factor
+abbr_code_not_expr ::= '.NOT.' abbr_code_not_factor
+private abbr_code_compare_factor ::= abbr_code_plus_factor abbr_code_compare_expr ?
+left abbr_code_compare_expr ::= abbr_code_compare_op abbr_code_plus_factor
+private abbr_code_compare_op ::= '.EQ.' | '.NE.' | '.LE.' | '.GE.' | '.LT.' | '.GT.' | '.EQN.' | '.NEN.'
+    | '<=' | '>=' | '==' | '/=' | '<' | '>'
+private abbr_code_plus_factor ::= abbr_code_mul_factor abbr_code_plus_expr *
+left abbr_code_plus_expr ::= ('+' | '-') abbr_code_mul_factor
+private abbr_code_mul_factor ::= abbr_code_unary_factor abbr_code_mul_expr *
+left abbr_code_mul_expr ::= ('*' | '/') abbr_code_unary_factor
+// A statement ends at the end of the line: operands never continue on the next line.
+private abbr_code_unary_factor ::= !newline (abbr_code_unary_expr | abbr_code_power_factor)
+abbr_code_unary_expr ::= ('-' | '+') abbr_code_unary_factor
+private abbr_code_power_factor ::= abbr_code_primary abbr_code_power_expr ?
+left abbr_code_power_expr ::= '**' abbr_code_unary_factor
+
+private abbr_code_primary ::= abbr_code_variable | abbr_code_function | abbr_code_parenthesis | abbr_code_literal | abbr_code_reference
+// COM(n): global variables reserved with $ABBR COMRES=n.
+abbr_code_variable ::=  ('THETA' | 'ETA' | 'EPS' | 'ERR' | 'DADT' | 'A' | 'A_0' | 'COM' | 'MTIME' | 'MNEXT' | 'MPAST') '(' abbr_code_expr ')'
+abbr_code_function ::= ('DEXP' | 'EXP' | 'SQRT' | 'LOG' | 'LOG10' | 'ABS' | 'SIN' | 'COS' | 'TAN' | 'MIN' | 'MAX' | 'MOD' | 'INT' | id) '(' abbr_code_expr (',' abbr_code_expr)* ')'
+abbr_code_parenthesis ::= '(' abbr_code_expr ')'
+abbr_code_literal ::=  number
+abbr_code_reference ::= pk_reserved_param | error_reserved_param | id
+
+pk_reserved_param ::= 'KA' | 'CL' | 'V' | 'S1' | 'S2' | 'S3' | 'V1' | 'V2' | 'V3' | 'Q' | 'Q1' | 'Q2' | 'Q3' | 'ALAG1' | 'ALAG2' | 'ALAG3'
+error_reserved_param ::= 'F' | 'Y' | 'PRED' | 'IPRED' | 'CIPRED' | 'RES' | 'IRES' | 'CWRES' | 'IWRES' | 'CIWRES' | 'WRES'
+
+// ---------------------------------------------------------------- $THETA / $OMEGA / $SIGMA
+theta_record ::=  << prefixOf "THETA" >> initial_value*
+omega_record ::= << prefixOf  "OMEGA" >> omega_int_param? omega_option_param* initial_value*
+omega_int_param ::= ('DIAGONAL' | 'BLOCK') '(' number ')'
+omega_option_param ::= 'SAME' | 'VARIANCE' | 'STANDARD' | 'COVARIANCE' | 'CORRELATION' | 'CHOLESKY' | fixed
+
+sigma_record ::= << prefixOf "SIGMA" >> omega_int_param? omega_option_param* initial_value *
+
+// Priors given as initial estimates (used with $PRIOR NWPRI).
+prior_value_record ::= (<< prefixOf "THETAP" >> | << prefixOf "THETAPV" >> | << prefixOf "OMEGAP" >> | << prefixOf "OMEGAPD" >>
+    | << prefixOf "SIGMAP" >> | << prefixOf "SIGMAPD" >>) omega_int_param? omega_option_param* initial_value*
+
+initial_value ::= (initial_number fixed?) | ('(' initial_number (','? initial_number)* fixed? ')' fixed?)
+private initial_number ::= '-'? (number | 'INF')
+private fixed ::= << prefixOf "FIXED" >>
+
+// ---------------------------------------------------------------- $ESTIMATION / $COVARIANCE / $SIMULATION
+estimation_record ::= << prefixOf "ESTIMATION" >> option_param *
+covariance_record ::= << prefixOf "COVARIANCE" >> option_param *
+simulation_record ::= << prefixOf "SIMULATION" >> (simulation_seed_param | option_param) *
+simulation_seed_param ::=  '(' number (number | id)* ')'
+
+// ---------------------------------------------------------------- $TABLE
+// Plain names are data items to output; NAME=value and NAME(args) are options (FILE=, FORMAT=, ETAS(1:LAST)).
+table_record ::= << prefixOf "TABLE" >> table_param +
+private table_param ::= input_reserved_param | pk_reserved_param | error_reserved_param | (id !('(' | '=')) | option_param
+
+// ---------------------------------------------------------------- other records
+file_record ::= (<< prefixOf "MSFI" >> | << prefixOf "INCLUDE" >>) file_param option_param*
+generic_record ::= (<< prefixOf "PRIOR" >> | << prefixOf "SCATTERPLOT" >> | << prefixOf "NONPARAMETRIC" >>
+    | << prefixOf "ETAS" >> | << prefixOf "PHIS" >> | << prefixOf "ANNEAL" >> | << prefixOf "LEVEL" >>
+    | << prefixOf "OMIT" >> | << prefixOf "SUPER" >> | << prefixOf "BIND" >> | << prefixOf "CONTR" >>
+    | << prefixOf "DEFAULT" >> | << prefixOf "THETAI" >> | << prefixOf "THETAR" >> | << prefixOf "WARNINGS" >>
+    | << prefixOf "CHAIN" >> | << prefixOf "DESIGN" >> | << prefixOf "FORMAT" >>)
+    (option_param | signed_number | string)*
+
+// A file name is a single string token or any run of tokens not separated by whitespace.
+file_param ::= string | <<anything !(newline | '(' | ')' | ',' | ';') !space>>
+fake named_param ::= id '=' id

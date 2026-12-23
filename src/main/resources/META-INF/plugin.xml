@@ -1,0 +1,58 @@
+<idea-plugin>
+    <id>me.yuge.nm4ij</id>
+    <name>Nonmem</name>
+    <vendor email="yuge.me@gmail.com" url="https://github.com/yuge/nm4ij">YuGe</vendor>
+
+    <description><![CDATA[
+    <p>Language support for NONMEM control streams (<code>.ctl</code>, <code>.mod</code>) in IntelliJ IDEA,
+    PyCharm and other IntelliJ-based IDEs.</p>
+    <ul>
+      <li><b>Highlighting</b> of records, options, reserved data items, THETA/ETA/EPS, functions and comments,
+          with configurable colors</li>
+      <li><b>Code completion</b>: record names after <code>$</code>, record options and their values,
+          <code>THETA(n)</code>/<code>ETA(n)</code>/<code>EPS(n)</code> labelled with the comments of their
+          initial estimates, <code>COM(n)</code>, variables defined in the model and <code>$INPUT</code> items</li>
+      <li><b>Reformat Code</b>: indentation of IF/THEN/ELSE and DOWHILE blocks, alignment of continued record
+          lines, spaces around operators (Settings | Editor | Code Style | Nonmem)</li>
+      <li><b>Inspection</b> for unknown or misspelled options, e.g. <code>$EST MAXEVL=9999</code></li>
+      <li>Abbreviated code: IF/ELSE IF/ENDIF, DOWHILE, CALL, EXIT, <code>&amp;</code> continuation lines,
+          verbatim code, lower case and abbreviated record names</li>
+      <li>Comment with Line Comment (<code>;</code>) and brace matching</li>
+    </ul>
+    <p>NONMEM&reg; is a registered trademark of ICON plc. This plugin is not affiliated with or endorsed by ICON.</p>
+    ]]></description>
+
+    <!-- Works in all IntelliJ-based IDEs, see https://plugins.jetbrains.com/docs/intellij/plugin-compatibility.html -->
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <fileType name="Nonmem File"
+                  implementationClass="me.yuge.nonmem.NonmemFileType"
+                  fieldName="INSTANCE" language="Nonmem" extensions="ctl;mod"/>
+        <lang.parserDefinition
+                language="Nonmem"
+                implementationClass="me.yuge.nonmem.NonmemParserDefinition"/>
+        <lang.syntaxHighlighterFactory
+                language="Nonmem"
+                implementationClass="me.yuge.nonmem.editor.NonmemSyntaxHighlighterFactory"/>
+        <colorSettingsPage
+                implementation="me.yuge.nonmem.editor.NonmemColorSettingsPage"/>
+        <annotator language="Nonmem"
+                   implementationClass="me.yuge.nonmem.editor.NonmemAnnotator"/>
+        <lang.commenter language="Nonmem"
+                        implementationClass="me.yuge.nonmem.editor.NonmemCommenter"/>
+        <lang.braceMatcher language="Nonmem"
+                           implementationClass="me.yuge.nonmem.editor.NonmemBraceMatcher"/>
+        <completion.contributor language="Nonmem"
+                                implementationClass="me.yuge.nonmem.completion.NonmemCompletionContributor"/>
+        <typedHandler implementation="me.yuge.nonmem.completion.NonmemTypedHandler"/>
+        <lang.formatter language="Nonmem"
+                        implementationClass="me.yuge.nonmem.formatter.NonmemFormattingModelBuilder"/>
+        <langCodeStyleSettingsProvider
+                implementation="me.yuge.nonmem.formatter.NonmemLanguageCodeStyleSettingsProvider"/>
+        <localInspection language="Nonmem" shortName="NonmemUnknownOption"
+                         displayName="Unknown option" groupName="NONMEM"
+                         enabledByDefault="true" level="WEAK WARNING"
+                         implementationClass="me.yuge.nonmem.inspection.NonmemUnknownOptionInspection"/>
+    </extensions>
+</idea-plugin>

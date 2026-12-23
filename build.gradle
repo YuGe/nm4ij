@@ -1,0 +1,78 @@
+import org.jetbrains.intellij.platform.gradle.TestFrameworkType
+
+plugins {
+    id 'java'
+    id 'org.jetbrains.intellij.platform' version '2.20.1'
+}
+
+group = 'me.yuge'
+version = '0.4.0'
+
+repositories {
+    maven { url = 'https://maven.aliyun.com/repository/public/' }
+    maven { url = 'https://maven.aliyun.com/repository/central' }
+    mavenCentral()
+    intellijPlatform {
+        defaultRepositories()
+    }
+}
+
+dependencies {
+    intellijPlatform {
+        intellijIdea '2026.3.2'
+
+        testFramework TestFrameworkType.Platform.INSTANCE
+    }
+
+    testImplementation 'junit:junit:4.13.2'
+}
+
+sourceSets.main.java.srcDirs 'src/main/gen'
+
+intellijPlatform {
+    pluginConfiguration {
+        version = project.version
+        changeNotes = '''
+            <h3>0.4.0</h3>
+            <ul>
+              <li>Code completion: record names, options and their values, THETA/ETA/EPS/COM(n) with labels,
+                  variables, $INPUT data items, functions</li>
+              <li>Reformat Code: indentation of IF/DOWHILE blocks, alignment of record elements,
+                  spaces around operators (configurable in Settings | Editor | Code Style | Nonmem)</li>
+              <li>Inspection for unknown options, e.g. <code>$EST MAXEVL=9999</code></li>
+              <li>Parser: lower case, abbreviated record names, CALL/EXIT, '&amp;' continuation lines,
+                  verbatim code, $PRIOR/$THETAP/$INFN/$MIX and more records, error recovery per line</li>
+              <li>Comment with Line Comment (;), brace matching</li>
+            </ul>
+            '''.stripIndent().trim()
+
+        ideaVersion {
+            sinceBuild = '263'
+            // No upper bound: the plugin only uses stable, dynamic extension points.
+            untilBuild = provider { null }
+        }
+    }
+
+    // Optional plugin signing, see https://plugins.jetbrains.com/docs/intellij/plugin-signing.html
+    signing {
+        certificateChain = providers.environmentVariable('CERTIFICATE_CHAIN')
+        privateKey = providers.environmentVariable('PRIVATE_KEY')
+        password = providers.environmentVariable('PRIVATE_KEY_PASSWORD')
+    }
+
+    // ./gradlew publishPlugin, with a JetBrains Marketplace token in PUBLISH_TOKEN
+    publishing {
+        token = providers.environmentVariable('PUBLISH_TOKEN')
+    }
+
+    // ./gradlew verifyPlugin: binary compatibility with the IDEs supported by sinceBuild/untilBuild
+    pluginVerification {
+        ides {
+            recommended()
+        }
+    }
+}
+
+test {
+    useJUnitPlatform()
+}
