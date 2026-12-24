@@ -7,15 +7,16 @@ public class NonmemParsingTest extends ParsingTestCase {
         super("", "ctl", true, new NonmemParserDefinition());
     }
 
-    public void testRun001() {
+    /** Synthetic, typical control streams (src/test/testData/exampleN.ctl). */
+    public void testExample1() {
         doTest(true, true);
     }
 
-    public void testRun002() {
+    public void testExample2() {
         doTest(true, true);
     }
 
-    public void testRun003() {
+    public void testExample3() {
         doTest(true, true);
     }
 

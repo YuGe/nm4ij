@@ -6,7 +6,7 @@ plugins {
 }
 
 group = 'me.yuge'
-version = '0.4.0'
+version = '0.4.1'
 
 repositories {
     maven { url = 'https://maven.aliyun.com/repository/public/' }
@@ -33,7 +33,7 @@ intellijPlatform {
     pluginConfiguration {
         version = project.version
         changeNotes = '''
-            <h3>0.4.0</h3>
+            <h3>0.4.1</h3>
             <ul>
               <li>Code completion: record names, options and their values, THETA/ETA/EPS/COM(n) with labels,
                   variables, $INPUT data items, functions</li>
@@ -75,4 +75,6 @@ intellijPlatform {
 
 test {
     useJUnitPlatform()
+    // Parsing tests compare with src/test/testData: without this, a cached (stale) result could be reused.
+    inputs.dir('src/test/testData').withPropertyName('testData').withPathSensitivity(PathSensitivity.RELATIVE)
 }

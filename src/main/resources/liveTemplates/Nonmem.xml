@@ -1,0 +1,102 @@
+<templateSet group="NONMEM">
+  <template name="ifthen" value="IF ($COND$) THEN&#10;  $END$&#10;ENDIF" description="IF (...) THEN ... ENDIF" toReformat="false" toShortenFQNames="false">
+    <variable name="COND" expression="" defaultValue="&quot;&quot;" alwaysStopAt="true"/>
+    <context>
+      <option name="NONMEM_CODE" value="true"/>
+    </context>
+  </template>
+  <template name="ifelse" value="IF ($COND$) THEN&#10;  $THEN$&#10;ELSE&#10;  $END$&#10;ENDIF" description="IF (...) THEN ... ELSE ... ENDIF" toReformat="false" toShortenFQNames="false">
+    <variable name="COND" expression="" defaultValue="&quot;&quot;" alwaysStopAt="true"/>
+    <variable name="THEN" expression="" defaultValue="&quot;&quot;" alwaysStopAt="true"/>
+    <context>
+      <option name="NONMEM_CODE" value="true"/>
+    </context>
+  </template>
+  <template name="dowhile" value="DOWHILE ($COND$)&#10;  $END$&#10;ENDDO" description="DOWHILE (...) ... ENDDO" toReformat="false" toShortenFQNames="false">
+    <variable name="COND" expression="" defaultValue="&quot;&quot;" alwaysStopAt="true"/>
+    <context>
+      <option name="NONMEM_CODE" value="true"/>
+    </context>
+  </template>
+  <template name="iiv" value="TV$PAR$ = THETA($THETA$)&#10;$PAR$ = TV$PAR$*EXP(ETA($ETA$))$END$" description="Typical value with exponential inter-individual variability" toReformat="false" toShortenFQNames="false">
+    <variable name="PAR" expression="" defaultValue="&quot;CL&quot;" alwaysStopAt="true"/>
+    <variable name="THETA" expression="" defaultValue="&quot;1&quot;" alwaysStopAt="true"/>
+    <variable name="ETA" expression="" defaultValue="&quot;1&quot;" alwaysStopAt="true"/>
+    <context>
+      <option name="NONMEM_CODE" value="true"/>
+    </context>
+  </template>
+  <template name="covpow" value="*($COV$/$REF$)**THETA($THETA$)$END$" description="Power covariate model, e.g. allometric weight" toReformat="false" toShortenFQNames="false">
+    <variable name="COV" expression="" defaultValue="&quot;WT&quot;" alwaysStopAt="true"/>
+    <variable name="REF" expression="" defaultValue="&quot;70&quot;" alwaysStopAt="true"/>
+    <variable name="THETA" expression="" defaultValue="&quot;1&quot;" alwaysStopAt="true"/>
+    <context>
+      <option name="NONMEM_CODE" value="true"/>
+    </context>
+  </template>
+  <template name="errprop" value="IPRED = F&#10;Y = IPRED*(1 + EPS(1))$END$" description="Proportional residual error" toReformat="false" toShortenFQNames="false">
+    <context>
+      <option name="NONMEM_CODE" value="true"/>
+    </context>
+  </template>
+  <template name="errcomb" value="IPRED = F&#10;W = SQRT(THETA($ADD$)**2 + (THETA($PROP$)*IPRED)**2)&#10;IF (W .EQ. 0) W = 1&#10;IRES = DV - IPRED&#10;IWRES = IRES/W&#10;Y = IPRED + W*EPS(1)$END$" description="Combined additive and proportional error (with $SIGMA 1 FIX)" toReformat="false" toShortenFQNames="false">
+    <variable name="ADD" expression="" defaultValue="&quot;1&quot;" alwaysStopAt="true"/>
+    <variable name="PROP" expression="" defaultValue="&quot;2&quot;" alwaysStopAt="true"/>
+    <context>
+      <option name="NONMEM_CODE" value="true"/>
+    </context>
+  </template>
+  <template name="est" value="$$ESTIMATION METHOD=COND INTER MAXEVAL=9999 PRINT=5 NOABORT$END$" description="$ESTIMATION with FOCE-I" toReformat="false" toShortenFQNames="false">
+    <context>
+      <option name="NONMEM" value="true"/>
+    </context>
+  </template>
+  <template name="saem" value="$$ESTIMATION METHOD=SAEM INTER NBURN=2000 NITER=1000 PRINT=100&#10;$$ESTIMATION METHOD=IMP INTER EONLY=1 ISAMPLE=1000 NITER=5$END$" description="$ESTIMATION with SAEM followed by IMP" toReformat="false" toShortenFQNames="false">
+    <context>
+      <option name="NONMEM" value="true"/>
+    </context>
+  </template>
+  <template name="cov" value="$$COVARIANCE PRINT=E UNCONDITIONAL$END$" description="$COVARIANCE" toReformat="false" toShortenFQNames="false">
+    <context>
+      <option name="NONMEM" value="true"/>
+    </context>
+  </template>
+  <template name="sdtab" value="$$TABLE ID TIME DV PRED IPRED CWRES IWRES NOPRINT ONEHEADER FILE=sdtab$RUN$$END$" description="$TABLE of predictions and residuals" toReformat="false" toShortenFQNames="false">
+    <variable name="RUN" expression="" defaultValue="&quot;001&quot;" alwaysStopAt="true"/>
+    <context>
+      <option name="NONMEM" value="true"/>
+    </context>
+  </template>
+  <template name="patab" value="$$TABLE ID $PARAMS$ FIRSTONLY NOPRINT NOAPPEND ONEHEADER FILE=patab$RUN$$END$" description="$TABLE of individual parameters" toReformat="false" toShortenFQNames="false">
+    <variable name="PARAMS" expression="" defaultValue="&quot;CL V KA ETA1 ETA2 ETA3&quot;" alwaysStopAt="true"/>
+    <variable name="RUN" expression="" defaultValue="&quot;001&quot;" alwaysStopAt="true"/>
+    <context>
+      <option name="NONMEM" value="true"/>
+    </context>
+  </template>
+  <template name="adv1" value="$$SUBROUTINES ADVAN1 TRANS2&#10;$$PK&#10;TVCL = THETA(1)&#10;CL = TVCL*EXP(ETA(1))&#10;TVV = THETA(2)&#10;V = TVV*EXP(ETA(2))&#10;S1 = V&#10;$$ERROR&#10;IPRED = F&#10;Y = IPRED*(1 + EPS(1)) + EPS(2)&#10;$$THETA&#10;(0, $CL$) ; CL&#10;(0, $V$) ; V&#10;$$OMEGA&#10;0.1 ; IIV CL&#10;0.1 ; IIV V&#10;$$SIGMA&#10;0.04 ; proportional&#10;0.01 ; additive&#10;$END$" description="One-compartment IV model (ADVAN1 TRANS2)" toReformat="false" toShortenFQNames="false">
+    <variable name="CL" expression="" defaultValue="&quot;5&quot;" alwaysStopAt="true"/>
+    <variable name="V" expression="" defaultValue="&quot;50&quot;" alwaysStopAt="true"/>
+    <context>
+      <option name="NONMEM" value="true"/>
+    </context>
+  </template>
+  <template name="adv2" value="$$SUBROUTINES ADVAN2 TRANS2&#10;$$PK&#10;TVCL = THETA(1)&#10;CL = TVCL*EXP(ETA(1))&#10;TVV = THETA(2)&#10;V = TVV*EXP(ETA(2))&#10;TVKA = THETA(3)&#10;KA = TVKA*EXP(ETA(3))&#10;S2 = V&#10;$$ERROR&#10;IPRED = F&#10;Y = IPRED*(1 + EPS(1)) + EPS(2)&#10;$$THETA&#10;(0, $CL$) ; CL&#10;(0, $V$) ; V&#10;(0, $KA$) ; KA&#10;$$OMEGA&#10;0.1 ; IIV CL&#10;0.1 ; IIV V&#10;0.1 ; IIV KA&#10;$$SIGMA&#10;0.04 ; proportional&#10;0.01 ; additive&#10;$END$" description="One-compartment oral model (ADVAN2 TRANS2)" toReformat="false" toShortenFQNames="false">
+    <variable name="CL" expression="" defaultValue="&quot;5&quot;" alwaysStopAt="true"/>
+    <variable name="V" expression="" defaultValue="&quot;50&quot;" alwaysStopAt="true"/>
+    <variable name="KA" expression="" defaultValue="&quot;1&quot;" alwaysStopAt="true"/>
+    <context>
+      <option name="NONMEM" value="true"/>
+    </context>
+  </template>
+  <template name="adv4" value="$$SUBROUTINES ADVAN4 TRANS4&#10;$$PK&#10;TVCL = THETA(1)&#10;CL = TVCL*EXP(ETA(1))&#10;TVV2 = THETA(2)&#10;V2 = TVV2*EXP(ETA(2))&#10;Q = THETA(3)&#10;V3 = THETA(4)&#10;TVKA = THETA(5)&#10;KA = TVKA*EXP(ETA(3))&#10;S2 = V2&#10;$$ERROR&#10;IPRED = F&#10;Y = IPRED*(1 + EPS(1)) + EPS(2)&#10;$$THETA&#10;(0, $CL$) ; CL&#10;(0, $V2$) ; V2&#10;(0, $Q$) ; Q&#10;(0, $V3$) ; V3&#10;(0, $KA$) ; KA&#10;$$OMEGA&#10;0.1 ; IIV CL&#10;0.1 ; IIV V2&#10;0.1 ; IIV KA&#10;$$SIGMA&#10;0.04 ; proportional&#10;0.01 ; additive&#10;$END$" description="Two-compartment oral model (ADVAN4 TRANS4)" toReformat="false" toShortenFQNames="false">
+    <variable name="CL" expression="" defaultValue="&quot;5&quot;" alwaysStopAt="true"/>
+    <variable name="V2" expression="" defaultValue="&quot;50&quot;" alwaysStopAt="true"/>
+    <variable name="Q" expression="" defaultValue="&quot;10&quot;" alwaysStopAt="true"/>
+    <variable name="V3" expression="" defaultValue="&quot;100&quot;" alwaysStopAt="true"/>
+    <variable name="KA" expression="" defaultValue="&quot;1&quot;" alwaysStopAt="true"/>
+    <context>
+      <option name="NONMEM" value="true"/>
+    </context>
+  </template>
+</templateSet>

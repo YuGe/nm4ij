@@ -13,6 +13,8 @@ import com.intellij.psi.util.PsiTreeUtil;
 import com.intellij.psi.util.PsiUtilCore;
 import com.intellij.util.ProcessingContext;
 import me.yuge.nonmem.NonmemLanguage;
+import me.yuge.nonmem.model.NonmemModelSymbols;
+import me.yuge.nonmem.model.NonmemPsiUtil;
 import me.yuge.nonmem.psi.NonmemTypes;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -66,11 +68,11 @@ public class NonmemCompletionContributor extends CompletionContributor {
             return;
         }
 
-        String record = currentRecord(position);
+        String record = NonmemPsiUtil.recordOf(position);
         if (record == null) return;
 
-        // Symbols come from the original file: the completion copy contains the dummy identifier.
-        NonmemModelSymbols symbols = NonmemModelSymbols.collect(parameters.getOriginalFile());
+        // Symbols of the problem at the caret, from the original file: the completion copy contains the dummy identifier.
+        NonmemModelSymbols symbols = NonmemModelSymbols.at(parameters.getOriginalFile(), parameters.getOffset());
 
         if (NonmemKeywords.CODE_RECORDS.contains(record)) {
             addCodeItems(record, symbols, result);
@@ -101,8 +103,9 @@ public class NonmemCompletionContributor extends CompletionContributor {
                 addAll(result, symbols.inputItems, AllIcons.Nodes.Field, "$INPUT", PRIORITY_VARIABLE);
                 addAll(result, symbols.variables, AllIcons.Nodes.Variable, "variable", PRIORITY_VARIABLE);
                 addAll(result, NonmemKeywords.TABLE_ITEMS, AllIcons.Nodes.Constant, "output", PRIORITY_RESERVED);
-                for (int i = 1; i <= symbols.etas.size(); i++) {
-                    result.addElement(indexed("ETA" + i, symbols.etas.get(i - 1)));
+                List<String> etas = symbols.labels(NonmemModelSymbols.ETA);
+                for (int i = 1; i <= etas.size(); i++) {
+                    result.addElement(indexed("ETA" + i, etas.get(i - 1)));
                 }
             }
             default -> {
@@ -124,9 +127,9 @@ public class NonmemCompletionContributor extends CompletionContributor {
 
     private static void addCodeItems(@NotNull String record, @NotNull NonmemModelSymbols symbols,
                                      @NotNull CompletionResultSet result) {
-        addIndexed(result, "THETA", symbols.thetas);
-        addIndexed(result, "ETA", symbols.etas);
-        addIndexed(result, "EPS", symbols.epsilons);
+        addIndexed(result, "THETA", symbols.labels(NonmemModelSymbols.THETA));
+        addIndexed(result, "ETA", symbols.labels(NonmemModelSymbols.ETA));
+        addIndexed(result, "EPS", symbols.labels(NonmemModelSymbols.EPS));
         addIndexed(result, "COM", symbols.coms);
         for (Map.Entry<String, String> e : NonmemKeywords.ARRAYS.entrySet()) {
             result.addElement(PrioritizedLookupElement.withPriority(
@@ -191,17 +194,6 @@ public class NonmemCompletionContributor extends CompletionContributor {
                     LookupElementBuilder.create(item).withIcon(icon).withTypeText(type, true).withCaseSensitivity(false),
                     priority));
         }
-    }
-
-    /** The full name of the record containing {@code element}, found by scanning back to the last '$'. */
-    private static @Nullable String currentRecord(@NotNull PsiElement element) {
-        for (PsiElement leaf = PsiTreeUtil.prevLeaf(element); leaf != null; leaf = PsiTreeUtil.prevLeaf(leaf)) {
-            if (PsiUtilCore.getElementType(leaf) == NonmemTypes.DOLLAR) {
-                PsiElement name = PsiTreeUtil.nextLeaf(leaf);
-                return name == null ? null : NonmemKeywords.resolveRecord(name.getText());
-            }
-        }
-        return null;
     }
 
     private static @Nullable PsiElement prevSignificantLeaf(@NotNull PsiElement element) {

@@ -11,7 +11,7 @@ CALL SIMETA(ETA)
 CL = THETA(1)
 $PROBLEM t
 $PK
-IF (ICALL.EQ.4) THEN
+IF (ICALL .EQ. 4) THEN
   EXIT 1 100
 ENDIF
 CL = 1
@@ -31,17 +31,17 @@ $PROBLEM t
 $MSFI run1.msf
 $PROBLEM t
 $INFN
-IF (ICALL.EQ.3) THEN
-  X=1
+IF (ICALL .EQ. 3) THEN
+  X = 1
 ENDIF
 $PROBLEM t
 $ERROR
-Y = IPRED*(1+EPS(1))**2
+Y = IPRED*(1 + EPS(1))**2
 $PROBLEM t
 $EST METHOD=1 INTER MAXEVAL=9999 PRINT=5 NOABORT SIGDIG=3
 $PROBLEM t
 $PK
-IF (A.EQ.1 .AND. (B.GT.2 .OR. .NOT. C.LT.3)) X=1
+IF (A .EQ. 1 .AND. (B .GT. 2 .OR. .NOT. C .LT. 3)) X = 1
 $PROBLEM t
 $DATA x.csv (2F10.0,3E12.4) IGNORE=@
 $PROBLEM t
@@ -55,7 +55,7 @@ $OMEGA BLOCK(2) 0.1 0.01 0.1
 $OMEGA BLOCK(2) SAME
 $PROBLEM t
 $pk
-if (dv.eq.0) cl=1
+if (dv .eq. 0) cl = 1
 $PROBLEM t
 $PK
 X = -A**2 + 2*B**C**D
@@ -66,10 +66,10 @@ $PK
 "  REAL*8 TMP
 I1 = 1
 I2 = I1 + 2
-CL = THETA(1) * EXP(ETA(1)) &   ; continued
-     * (WT/70)**0.75
-IF (I1.EQ.1 .AND. &
-    I2.GT.2) THEN
+CL = THETA(1)*EXP(ETA(1)) &   ; continued
+    *(WT/70)**0.75
+IF (I1 .EQ. 1 .AND. &
+    I2 .GT. 2) THEN
   F1 = 1
 ENDIF
 $TABLE ID I1 I2 NOPRINT FORMAT=s1PE11.4 FILE=x.tab

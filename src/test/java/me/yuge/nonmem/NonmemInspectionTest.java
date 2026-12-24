@@ -27,4 +27,22 @@ public class NonmemInspectionTest extends BasePlatformTestCase {
                 """);
         myFixture.checkHighlighting(false, false, true);
     }
+
+    /** Typical models must not get false warnings from any NONMEM inspection. */
+    public void testNoWarningsInExampleModels() throws Exception {
+        myFixture.enableInspections(new me.yuge.nonmem.inspection.NonmemParameterIndexInspection(),
+                new me.yuge.nonmem.inspection.NonmemUnusedParameterInspection(),
+                new me.yuge.nonmem.inspection.NonmemUndefinedTableItemInspection());
+        for (String name : new String[]{"example1.ctl", "example2.ctl", "example3.ctl"}) {
+            String text = java.nio.file.Files.readString(java.nio.file.Path.of("src/test/testData", name));
+            myFixture.configureByText(name, text);
+            var warnings = myFixture.doHighlighting(com.intellij.lang.annotation.HighlightSeverity.WEAK_WARNING).stream()
+                    .filter(info -> info.getDescription() != null && (info.getDescription().startsWith("Unknown")
+                            || info.getDescription().contains("not defined") || info.getDescription().contains("never used")
+                            || info.getDescription().contains("exceeds") || info.getDescription().contains("is not defined")))
+                    .map(info -> info.getDescription())
+                    .toList();
+            assertEmpty(name + ": " + warnings, warnings);
+        }
+    }
 }

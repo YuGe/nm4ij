@@ -14,9 +14,20 @@
           initial estimates, <code>COM(n)</code>, variables defined in the model and <code>$INPUT</code> items</li>
       <li><b>Reformat Code</b>: indentation of IF/THEN/ELSE and DOWHILE blocks, alignment of continued record
           lines, spaces around operators (Settings | Editor | Code Style | Nonmem)</li>
-      <li><b>Inspection</b> for unknown or misspelled options, e.g. <code>$EST MAXEVL=9999</code></li>
+      <li><b>Inspections</b>: unknown or misspelled options with a quick fix (<code>MAXEVL</code> →
+          <code>MAXEVALS</code>), <code>THETA(n)</code>/<code>ETA(n)</code>/<code>EPS(n)</code>/<code>COM(n)</code>
+          beyond what <code>$THETA</code>/<code>$OMEGA</code>/<code>$SIGMA</code>/<code>COMRES</code> define,
+          unused parameters</li>
+      <li><b>Parameter labels</b> shown as inlay hints after <code>THETA(n)</code>/<code>ETA(n)</code>/<code>EPS(n)</code>,
+          and <b>quick documentation</b> (Ctrl+Q or hover) with label, initial estimate, bounds and FIX</li>
       <li>Abbreviated code: IF/ELSE IF/ENDIF, DOWHILE, CALL, EXIT, <code>&amp;</code> continuation lines,
           verbatim code, lower case and abbreviated record names</li>
+      <li><b>Navigation</b>: Ctrl+click on <code>THETA(n)</code>/<code>ETA(n)</code>/<code>EPS(n)</code> goes to the
+          initial estimate, on a variable to its <code>$INPUT</code> item, <code>$ABBR DECLARE</code> or first
+          assignment; Structure view of problems, records and parameters; code folding</li>
+      <li><b>Live templates</b> for IF/DOWHILE blocks, IIV and error models, <code>$EST</code>/<code>$COV</code>/<code>$TABLE</code>
+          and ADVAN1/2/4 model skeletons</li>
+      <li>Warnings for undefined <code>$TABLE</code> items</li>
       <li>Comment with Line Comment (<code>;</code>) and brace matching</li>
     </ul>
     <p>NONMEM&reg; is a registered trademark of ICON plc. This plugin is not affiliated with or endorsed by ICON.</p>
@@ -54,5 +65,34 @@
                          displayName="Unknown option" groupName="NONMEM"
                          enabledByDefault="true" level="WEAK WARNING"
                          implementationClass="me.yuge.nonmem.inspection.NonmemUnknownOptionInspection"/>
+        <localInspection language="Nonmem" shortName="NonmemParameterIndex"
+                         displayName="Parameter index out of range" groupName="NONMEM"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="me.yuge.nonmem.inspection.NonmemParameterIndexInspection"/>
+        <localInspection language="Nonmem" shortName="NonmemUnusedParameter"
+                         displayName="Unused parameter" groupName="NONMEM"
+                         enabledByDefault="true" level="WEAK WARNING"
+                         implementationClass="me.yuge.nonmem.inspection.NonmemUnusedParameterInspection"/>
+        <codeInsight.declarativeInlayProvider language="Nonmem" group="VALUES_GROUP"
+                                              providerId="nonmem.parameter.labels" isEnabledByDefault="true"
+                                              bundle="messages.NonmemBundle"
+                                              nameKey="inlay.parameter.labels.name"
+                                              descriptionKey="inlay.parameter.labels.description"
+                                              implementationClass="me.yuge.nonmem.editor.NonmemParameterHintsProvider"/>
+        <lang.documentationProvider language="Nonmem"
+                                    implementationClass="me.yuge.nonmem.editor.NonmemDocumentationProvider"/>
+        <localInspection language="Nonmem" shortName="NonmemUndefinedTableItem"
+                         displayName="Undefined $TABLE item" groupName="NONMEM"
+                         enabledByDefault="true" level="WARNING"
+                         implementationClass="me.yuge.nonmem.inspection.NonmemUndefinedTableItemInspection"/>
+        <gotoDeclarationHandler implementation="me.yuge.nonmem.editor.NonmemGotoDeclarationHandler"/>
+        <lang.foldingBuilder language="Nonmem" implementationClass="me.yuge.nonmem.editor.NonmemFoldingBuilder"/>
+        <lang.psiStructureViewFactory language="Nonmem"
+                                      implementationClass="me.yuge.nonmem.structure.NonmemStructureViewFactory"/>
+        <liveTemplateContext contextId="NONMEM"
+                             implementation="me.yuge.nonmem.template.NonmemTemplateContextType$Any"/>
+        <liveTemplateContext contextId="NONMEM_CODE" baseContextId="NONMEM"
+                             implementation="me.yuge.nonmem.template.NonmemTemplateContextType$Code"/>
+        <defaultLiveTemplates file="/liveTemplates/Nonmem.xml"/>
     </extensions>
 </idea-plugin>

@@ -1,11 +1,14 @@
 package me.yuge.nonmem.completion;
 
 import com.intellij.openapi.util.text.StringUtil;
+import com.intellij.util.text.EditDistance;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -56,6 +59,19 @@ public final class NonmemKeywords {
         RECORDS.put("ETAS", "Initial ETA values");
         RECORDS.put("PHIS", "Initial PHI values");
         RECORDS.put("INCLUDE", "Include a file");
+        RECORDS.put("ANNEAL", "Simulated annealing of OMEGA");
+        RECORDS.put("LEVEL", "Nested random effect levels");
+        RECORDS.put("OMIT", "Omit random variables");
+        RECORDS.put("SUPER", "Superproblem");
+        RECORDS.put("BIND", "Bind data items to variables");
+        RECORDS.put("CONTR", "Contribution to the objective");
+        RECORDS.put("DEFAULT", "Default options");
+        RECORDS.put("THETAI", "THETA transformation (in)");
+        RECORDS.put("THETAR", "THETA transformation (out)");
+        RECORDS.put("WARNINGS", "Warning options");
+        RECORDS.put("CHAIN", "Initial estimates from a chain file");
+        RECORDS.put("DESIGN", "Optimal design");
+        RECORDS.put("FORMAT", "Output number format");
     }
 
     /** Records whose body is abbreviated (Fortran like) code. */
@@ -137,14 +153,44 @@ public final class NonmemKeywords {
      * of at least three characters, ignoring case, e.g. METH for METHOD, SIGDIG for SIGDIGITS.
      */
     public static boolean isKnownOption(@NotNull String record, @NotNull String name) {
-        List<String> options = RECORD_OPTIONS.get(record);
+        List<String> options = OPTION_NAMES.get(record);
         if (options == null) return true;
-        String upper = name.toUpperCase();
-        for (String option : options) {
-            String known = StringUtil.trimEnd(StringUtil.trimEnd(option, "="), "()");
+        String upper = name.toUpperCase(Locale.ROOT);
+        for (String known : options) {
             if (known.equals(upper) || (upper.length() >= 3 && known.startsWith(upper))) return true;
         }
         return false;
+    }
+
+    /**
+     * Options of {@code record} similar to the unknown {@code name}, best first (at most 3): a small edit distance
+     * to the option or to its abbreviation of the same length, so that SIGDGI suggests SIGDIGITS.
+     */
+    public static @NotNull List<String> suggestOptions(@NotNull String record, @NotNull String name) {
+        List<String> options = OPTION_NAMES.getOrDefault(record, List.of());
+        String upper = name.toUpperCase(Locale.ROOT);
+        int maxDistance = upper.length() <= 4 ? 1 : 2;
+        Map<String, Integer> distances = new HashMap<>();
+        for (String known : options) {
+            String abbreviation = known.substring(0, Math.min(known.length(), upper.length()));
+            int distance = Math.min(EditDistance.optimalAlignment(upper, known, true),
+                    EditDistance.optimalAlignment(upper, abbreviation, true));
+            if (distance <= maxDistance) distances.put(known, distance);
+        }
+        return distances.entrySet().stream()
+                .sorted(Map.Entry.<String, Integer>comparingByValue().thenComparing(Map.Entry.comparingByKey()))
+                .limit(3)
+                .map(Map.Entry::getKey)
+                .toList();
+    }
+
+    /** RECORD_OPTIONS without the "=" / "()" markers, e.g. METHOD, BLOCK. */
+    private static final Map<String, List<String>> OPTION_NAMES = new HashMap<>();
+
+    static {
+        RECORD_OPTIONS.forEach((record, options) -> OPTION_NAMES.put(record, options.stream()
+                .map(option -> StringUtil.trimEnd(StringUtil.trimEnd(option, "="), "()"))
+                .toList()));
     }
 
     /** Values offered after "{record} {option}=". */
@@ -169,10 +215,16 @@ public final class NonmemKeywords {
     public static final List<String> ERROR_RESERVED = List.of(
             "F", "Y", "IPRED", "IRES", "IWRES", "PRED", "RES", "WRES", "CWRES", "CIWRES", "CIPRED", "NPDE", "EWRES");
 
-    /** Extra outputs that can be written by $TABLE. */
+    /** Outputs NONMEM computes for $TABLE, besides data items and model variables (ETA1, ETA2, ... too). */
     public static final List<String> TABLE_ITEMS = List.of(
-            "PRED", "IPRED", "RES", "WRES", "CWRES", "IWRES", "CIWRES", "CIPRED", "NPDE", "EWRES", "EPRED", "NPD",
-            "ETAS(1:LAST)");
+            "PRED", "IPRED", "RES", "WRES", "CWRES", "IWRES", "CIWRES", "CIPRED", "NPDE", "NPD", "EPRED", "ERES",
+            "EWRES", "ECWRES", "NPRED", "NRES", "NWRES", "CPRED", "CRES", "CPREDI", "CRESI", "CWRESI", "CIPREDI",
+            "CIRES", "CIRESI", "CIWRESI", "PREDI", "RESI", "WRESI", "OBJI", "MIXNUM", "MIXEST", "ETAS(1:LAST)");
+
+    /** True for ETA1, ETA12, ... (individual ETAs in $TABLE). */
+    public static boolean isTableEta(@NotNull String name) {
+        return name.length() > 3 && name.regionMatches(true, 0, "ETA", 0, 3) && name.substring(3).chars().allMatch(Character::isDigit);
+    }
 
     /** Array like variables used in abbreviated code, with a description. */
     public static final Map<String, String> ARRAYS = new LinkedHashMap<>();

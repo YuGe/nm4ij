@@ -247,9 +247,9 @@ public class NonmemFormatterTest extends BasePlatformTestCase {
                 """);
     }
 
-    /** Reformatting real models keeps them valid and is stable (a second run changes nothing). */
-    public void testRealModelsStayValidAndStable() throws Exception {
-        for (String name : new String[]{"run001.ctl", "run002.ctl", "run003.ctl"}) {
+    /** Reformatting the example models keeps them valid and is stable (a second run changes nothing). */
+    public void testModelsStayValidAndStable() throws Exception {
+        for (String name : new String[]{"example1.ctl", "example2.ctl", "example3.ctl", "syntax.ctl", "extended.ctl"}) {
             String text = java.nio.file.Files.readString(java.nio.file.Path.of("src/test/testData", name));
             myFixture.configureByText(name, text);
             reformat();
