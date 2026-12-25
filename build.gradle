@@ -6,7 +6,7 @@ plugins {
 }
 
 group = 'me.yuge'
-version = '0.4.1'
+version = '0.4.2'
 
 repositories {
     maven { url = 'https://maven.aliyun.com/repository/public/' }
@@ -33,13 +33,19 @@ intellijPlatform {
     pluginConfiguration {
         version = project.version
         changeNotes = '''
-            <h3>0.4.1</h3>
+            <h3>0.4.2</h3>
             <ul>
               <li>Code completion: record names, options and their values, THETA/ETA/EPS/COM(n) with labels,
                   variables, $INPUT data items, functions</li>
-              <li>Reformat Code: indentation of IF/DOWHILE blocks, alignment of record elements,
+              <li>Reformat Code: indentation of IF/DOWHILE blocks, alignment of record elements and trailing comments,
                   spaces around operators (configurable in Settings | Editor | Code Style | Nonmem)</li>
-              <li>Inspection for unknown options, e.g. <code>$EST MAXEVL=9999</code></li>
+              <li>Inspections: unknown options with quick fix (<code>MAXEVL</code> → <code>MAXEVALS</code>),
+                  THETA/ETA/EPS/COM index out of range, unused THETA/ETA/EPS</li>
+              <li>Quick documentation of THETA/ETA/EPS/COM (label, initial estimate, bounds) and records</li>
+              <li>Go to Declaration: THETA/ETA/EPS to their initial estimates, variables to $INPUT,
+                  $ABBR DECLARE or their first assignment; undefined $TABLE items are reported</li>
+              <li>Code folding, Structure view (problems, records, parameters) and live templates
+                  (IF/DOWHILE, IIV, error models, $EST/$COV/$TABLE, ADVAN1/2/4 models)</li>
               <li>Parser: lower case, abbreviated record names, CALL/EXIT, '&amp;' continuation lines,
                   verbatim code, $PRIOR/$THETAP/$INFN/$MIX and more records, error recovery per line</li>
               <li>Comment with Line Comment (;), brace matching</li>
@@ -51,13 +57,6 @@ intellijPlatform {
             // No upper bound: the plugin only uses stable, dynamic extension points.
             untilBuild = provider { null }
         }
-    }
-
-    // Optional plugin signing, see https://plugins.jetbrains.com/docs/intellij/plugin-signing.html
-    signing {
-        certificateChain = providers.environmentVariable('CERTIFICATE_CHAIN')
-        privateKey = providers.environmentVariable('PRIVATE_KEY')
-        password = providers.environmentVariable('PRIVATE_KEY_PASSWORD')
     }
 
     // ./gradlew publishPlugin, with a JetBrains Marketplace token in PUBLISH_TOKEN

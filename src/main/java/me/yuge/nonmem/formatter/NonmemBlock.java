@@ -28,8 +28,9 @@ import java.util.Set;
  *   <li>lines continued with '&' get the continuation indent;</li>
  *   <li>records: if an element follows {@code $NAME} on the same line, further lines line up with it
  *       ({@code $INPUT ID TIME} → under {@code ID}); otherwise ({@code $THETA} alone, or followed only by a
- *       comment) further lines start in column 1;</li>
- *   <li>verbatim code ('"' lines) always stays in column 1, as NM-TRAN requires.</li>
+ *       comment) and for {@code $OMEGA BLOCK(n)} / {@code DIAGONAL(n)} further lines start in column 1;</li>
+ *   <li>verbatim code ('"' lines) always stays in column 1, as NM-TRAN requires;</li>
+ *   <li>trailing comments of consecutive lines of a record are aligned, see {@link NonmemCommentAlignment}.</li>
  * </ul>
  */
 public class NonmemBlock extends AbstractBlock {
@@ -49,12 +50,15 @@ public class NonmemBlock extends AbstractBlock {
         super(node, null, alignment);
         this.indent = indent;
         this.spacing = spacing;
-        this.itemAlignment = node.getPsi() instanceof NonmemRecord && firstElementOnNameLine(node)
+        this.itemAlignment = node.getPsi() instanceof NonmemRecord && alignsWithFirstElement(node)
                 ? Alignment.createAlignment() : null;
     }
 
-    /** {@code $INPUT ID ...}: true; {@code $THETA} alone or {@code $THETA ; comment}: false. */
-    private static boolean firstElementOnNameLine(@NotNull ASTNode record) {
+    /**
+     * {@code $INPUT ID ...}: true. False for {@code $THETA} alone, {@code $THETA ; comment}, and for a block
+     * {@code $OMEGA BLOCK(2)} / {@code DIAGONAL(n)}: its matrix rows start in column 1.
+     */
+    private static boolean alignsWithFirstElement(@NotNull ASTNode record) {
         ASTNode name = record.getFirstChildNode();
         for (ASTNode n = name == null ? null : name.getTreeNext(); n != null; n = n.getTreeNext()) {
             if (n.getTextLength() == 0) continue;
@@ -62,7 +66,9 @@ public class NonmemBlock extends AbstractBlock {
                 if (n.textContains('\n')) return false;
                 continue;
             }
-            return !(n.getPsi() instanceof PsiComment); // a comment runs to the end of the line
+            PsiElement first = n.getPsi();
+            return !(first instanceof PsiComment) // a comment runs to the end of the line
+                    && !(first instanceof NonmemOmegaIntParam);
         }
         return false;
     }
@@ -78,7 +84,9 @@ public class NonmemBlock extends AbstractBlock {
             if (itemAlignment != null && !aligned && !isFirstChild(parent, psi) && !(psi instanceof PsiComment)) {
                 aligned = true;
             }
-            blocks.add(new NonmemBlock(child, childIndent(parent, psi), aligned ? itemAlignment : null, spacing));
+            Alignment alignment = spacing.comments().alignmentOf(child); // trailing comments of consecutive lines
+            if (alignment == null && aligned) alignment = itemAlignment;
+            blocks.add(new NonmemBlock(child, childIndent(parent, psi), alignment, spacing));
         }
         return blocks;
     }

@@ -13,13 +13,13 @@
           <code>THETA(n)</code>/<code>ETA(n)</code>/<code>EPS(n)</code> labelled with the comments of their
           initial estimates, <code>COM(n)</code>, variables defined in the model and <code>$INPUT</code> items</li>
       <li><b>Reformat Code</b>: indentation of IF/THEN/ELSE and DOWHILE blocks, alignment of continued record
-          lines, spaces around operators (Settings | Editor | Code Style | Nonmem)</li>
+          lines and of trailing comments, spaces around operators (Settings | Editor | Code Style | Nonmem)</li>
       <li><b>Inspections</b>: unknown or misspelled options with a quick fix (<code>MAXEVL</code> →
           <code>MAXEVALS</code>), <code>THETA(n)</code>/<code>ETA(n)</code>/<code>EPS(n)</code>/<code>COM(n)</code>
           beyond what <code>$THETA</code>/<code>$OMEGA</code>/<code>$SIGMA</code>/<code>COMRES</code> define,
           unused parameters</li>
-      <li><b>Parameter labels</b> shown as inlay hints after <code>THETA(n)</code>/<code>ETA(n)</code>/<code>EPS(n)</code>,
-          and <b>quick documentation</b> (Ctrl+Q or hover) with label, initial estimate, bounds and FIX</li>
+      <li><b>Quick documentation</b> (Ctrl+Q or hover) of <code>THETA(n)</code>/<code>ETA(n)</code>/<code>EPS(n)</code>
+          with label, initial estimate, bounds and FIX</li>
       <li>Abbreviated code: IF/ELSE IF/ENDIF, DOWHILE, CALL, EXIT, <code>&amp;</code> continuation lines,
           verbatim code, lower case and abbreviated record names</li>
       <li><b>Navigation</b>: Ctrl+click on <code>THETA(n)</code>/<code>ETA(n)</code>/<code>EPS(n)</code> goes to the
@@ -73,12 +73,6 @@
                          displayName="Unused parameter" groupName="NONMEM"
                          enabledByDefault="true" level="WEAK WARNING"
                          implementationClass="me.yuge.nonmem.inspection.NonmemUnusedParameterInspection"/>
-        <codeInsight.declarativeInlayProvider language="Nonmem" group="VALUES_GROUP"
-                                              providerId="nonmem.parameter.labels" isEnabledByDefault="true"
-                                              bundle="messages.NonmemBundle"
-                                              nameKey="inlay.parameter.labels.name"
-                                              descriptionKey="inlay.parameter.labels.description"
-                                              implementationClass="me.yuge.nonmem.editor.NonmemParameterHintsProvider"/>
         <lang.documentationProvider language="Nonmem"
                                     implementationClass="me.yuge.nonmem.editor.NonmemDocumentationProvider"/>
         <localInspection language="Nonmem" shortName="NonmemUndefinedTableItem"

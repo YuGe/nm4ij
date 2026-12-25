@@ -18,7 +18,7 @@ ENDIF
 
 CL = THETA(1)*EXP(ETA(1))
 V2 = THETA(2)*EXP(ETA(2))
-Q  = THETA(3)
+Q = THETA(3)
 V3 = THETA(4)
 KA = THETA(5)*EXP(ETA(3))
 KENZ = THETA(6)
@@ -50,10 +50,10 @@ Y = IPRED*(1 + EPS(1)) + EPS(2)
 
 $THETA (0, 10) (0, 80) (0, 5) (0, 120) (0, 0.8) (0, 0.05) (0, 2)
 $OMEGA BLOCK(2)
-0.1             ; IIV CL
-0.02 0.1        ; IIV V2
-$OMEGA BLOCK(1) 0.2   ; IIV KA, occasion 1
-$OMEGA BLOCK(1) SAME  ; occasion 2
+0.1      ; IIV CL
+0.02 0.1 ; IIV V2
+$OMEGA BLOCK(1) 0.2  ; IIV KA, occasion 1
+$OMEGA BLOCK(1) SAME ; occasion 2
 $SIGMA 0.04 0.01
 
 $ESTIMATION METHOD=SAEM INTER NBURN=2000 NITER=1000 SEED=12345 PRINT=100

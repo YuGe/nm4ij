@@ -155,7 +155,7 @@ public class NonmemFormatterTest extends BasePlatformTestCase {
                     ENDIF
                 $THETA (0,  1) (0, 10)   ; comment kept
                 $OMEGA BLOCK(2) 0.1
-                       0.01 0.1
+                0.01 0.1
                 $EST METHOD=COND INTER MAXEVAL=9999
                 $TABLE ID TIME NOPRINT
                        FILE=sdtab FORMAT=s1PE11.4
@@ -189,6 +189,80 @@ public class NonmemFormatterTest extends BasePlatformTestCase {
                 """);
     }
 
+    /** Trailing comments of consecutive lines of a record are aligned one space after the longest line. */
+    public void testTrailingCommentsAligned() {
+        doTest("""
+                $THETA
+                (0, 5) ; CL
+                (0, 50)    ; V
+                (0, 1.2) ; KA
+
+                (0, 3)    ; a single comment keeps its spacing
+                $PK
+                CL = THETA(1) ; clearance
+                V = THETA(2)          ; volume
+                ; a whole-line comment ends the group
+                KA = THETA(3)   ; absorption
+                IF (CL .GT. 1) THEN
+                  X = 1 ; in a block
+                  YY = 22 ; next line
+                ENDIF
+                $OMEGA 0.1 ; IIV CL
+                0.2 ; IIV V
+                $SIGMA 0.04   ; proportional
+                $EST METHOD=1 ; another record: not aligned with $SIGMA
+                """, """
+                $THETA
+                (0, 5)   ; CL
+                (0, 50)  ; V
+                (0, 1.2) ; KA
+
+                (0, 3)    ; a single comment keeps its spacing
+                $PK
+                CL = THETA(1) ; clearance
+                V = THETA(2)  ; volume
+                ; a whole-line comment ends the group
+                KA = THETA(3)   ; absorption
+                IF (CL .GT. 1) THEN
+                  X = 1   ; in a block
+                  YY = 22 ; next line
+                ENDIF
+                $OMEGA 0.1 ; IIV CL
+                       0.2 ; IIV V
+                $SIGMA 0.04   ; proportional
+                $EST METHOD=1 ; another record: not aligned with $SIGMA
+                """);
+    }
+
+    /** $OMEGA / $SIGMA BLOCK(n) and DIAGONAL(n): the matrix rows start in column 1, other records still align. */
+    public void testBlockRowsNotIndented() {
+        doTest("""
+                $OMEGA BLOCK(2)
+                       0.1           ; IIV CL
+                  0.02 0.1      ; IIV V
+                $OMEGA BLOCK(2) FIX
+                    0.1
+                    0.01 0.1
+                $SIGMA DIAGONAL(2) 0.04
+                  0.01
+                $OMEGA 0.1
+                0.2
+                $OMEGA BLOCK(1) SAME
+                """, """
+                $OMEGA BLOCK(2)
+                0.1      ; IIV CL
+                0.02 0.1 ; IIV V
+                $OMEGA BLOCK(2) FIX
+                0.1
+                0.01 0.1
+                $SIGMA DIAGONAL(2) 0.04
+                0.01
+                $OMEGA 0.1
+                       0.2
+                $OMEGA BLOCK(1) SAME
+                """);
+    }
+
     /** Nothing (or only a comment) after $NAME: further lines start in column 1. */
     public void testRecordWithoutFirstElement() {
         doTest("""
@@ -199,7 +273,7 @@ public class NonmemFormatterTest extends BasePlatformTestCase {
                    ID TIME
                       DV
                 """, """
-                $THETA ; initial values
+                $THETA  ; initial values
                 (0, 1)  ; KA
                 (0, 10) ; CL
                 $INPUT

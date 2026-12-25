@@ -1,26 +1,17 @@
 package me.yuge.nonmem;
 
-import com.intellij.codeInsight.hints.declarative.*;
 import com.intellij.codeInsight.intention.IntentionAction;
 import com.intellij.psi.PsiElement;
-import com.intellij.psi.util.PsiTreeUtil;
 import com.intellij.testFramework.fixtures.BasePlatformTestCase;
-import kotlin.Unit;
-import kotlin.jvm.functions.Function0;
-import kotlin.jvm.functions.Function1;
 import me.yuge.nonmem.editor.NonmemDocumentationProvider;
-import me.yuge.nonmem.editor.NonmemParameterHintsProvider;
 import me.yuge.nonmem.inspection.NonmemParameterIndexInspection;
 import me.yuge.nonmem.inspection.NonmemUnknownOptionInspection;
 import me.yuge.nonmem.inspection.NonmemUnusedParameterInspection;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
-import java.lang.reflect.Proxy;
-import java.util.ArrayList;
 import java.util.List;
 
-/** Parameter index checks, unused parameters, option quick fix, parameter label hints and quick documentation. */
+/** Parameter index checks, unused parameters, option quick fix and quick documentation. */
 public class NonmemParameterFeaturesTest extends BasePlatformTestCase {
 
     public void testIndexOutOfRangeAndUnusedParameters() {
@@ -77,27 +68,6 @@ public class NonmemParameterFeaturesTest extends BasePlatformTestCase {
         assertEquals("SIGDIGITS", me.yuge.nonmem.completion.NonmemKeywords.suggestOptions("ESTIMATION", "SIGDGI").get(0));
         assertEquals("METHOD", me.yuge.nonmem.completion.NonmemKeywords.suggestOptions("ESTIMATION", "MEHTOD").get(0));
         assertEmpty(me.yuge.nonmem.completion.NonmemKeywords.suggestOptions("ESTIMATION", "XYZXYZ"));
-    }
-
-    public void testParameterLabelHints() {
-        myFixture.configureByText("run.ctl", """
-                $PROBLEM hints
-                $PK
-                TVCL = THETA(1)
-                CL = TVCL*EXP(ETA(1))
-                V = THETA(2)*EXP(ETA(2))
-                KA = THETA(3)
-                $ERROR
-                Y = F + EPS(1)
-                $THETA (0, 5) ; CL
-                (0, 50) ; V
-                (0, 1)
-                $OMEGA 0.1 ; IIV CL
-                0.2 ; IIV V
-                $SIGMA 0.04 ; proportional
-                """);
-        // THETA(2) labelled "V" in "V = THETA(2)*..." repeats the name: no hint; THETA(3) has no label.
-        assertEquals(List.of("THETA(1) → CL", "ETA(1) → IIV CL", "ETA(2) → IIV V", "EPS(1) → proportional"), hints());
     }
 
     public void testQuickDocumentation() {
@@ -166,38 +136,5 @@ public class NonmemParameterFeaturesTest extends BasePlatformTestCase {
         String doc = provider.generateDoc(element, context);
         assertNotNull(doc);
         return doc;
-    }
-
-    /** "THETA(1) → CL" for each hint, in document order. */
-    private @NotNull List<String> hints() {
-        InlayHintsCollector collector = new NonmemParameterHintsProvider().createCollector(myFixture.getFile(), myFixture.getEditor());
-        assertInstanceOf(collector, SharedBypassCollector.class);
-        List<String> hints = new ArrayList<>();
-        InlayTreeSink sink = new InlayTreeSink() {
-            @Override
-            public void addPresentation(@NotNull InlayPosition position, @Nullable List<InlayPayload> payloads,
-                                        @Nullable String tooltip, @NotNull HintFormat format,
-                                        @NotNull Function1<? super PresentationTreeBuilder, Unit> builder) {
-                StringBuilder hint = new StringBuilder();
-                PresentationTreeBuilder recorder = (PresentationTreeBuilder) Proxy.newProxyInstance(
-                        getClass().getClassLoader(), new Class[]{PresentationTreeBuilder.class}, (proxy, method, args) -> {
-                            if (method.getName().equals("text")) hint.append(args[0]);
-                            return null;
-                        });
-                builder.invoke(recorder);
-                // The hint follows the ')' of THETA(1): its parent is the variable.
-                PsiElement paren = myFixture.getFile().findElementAt(((InlineInlayPosition) position).getOffset() - 1);
-                hints.add(paren.getParent().getText() + " → " + hint);
-            }
-
-            @Override
-            public void whenOptionEnabled(@NotNull String optionId, @NotNull Function0<Unit> block) {
-                block.invoke();
-            }
-        };
-        for (PsiElement element : PsiTreeUtil.findChildrenOfType(myFixture.getFile(), PsiElement.class)) {
-            ((SharedBypassCollector) collector).collectFromElement(element, sink);
-        }
-        return hints;
     }
 }

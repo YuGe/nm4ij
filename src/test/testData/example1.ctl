@@ -8,12 +8,12 @@ $SUBROUTINES ADVAN2 TRANS2
 $PK
 ; covariate model
 TVCL = THETA(1)*(WT/70)**0.75*(CRCL/100)**THETA(5)
-TVV  = THETA(2)*(WT/70)
+TVV = THETA(2)*(WT/70)
 IF (SEX .EQ. 1) TVV = TVV*THETA(6)
 TVKA = THETA(3)
 
 CL = TVCL*EXP(ETA(1))
-V  = TVV*EXP(ETA(2))
+V = TVV*EXP(ETA(2))
 KA = TVKA*EXP(ETA(3))
 S2 = V/1000
 
@@ -21,17 +21,17 @@ $ERROR
 IPRED = F
 W = SQRT(THETA(4)**2 + (SIGMA_P*IPRED)**2)
 IF (W .EQ. 0) W = 1
-IRES  = DV - IPRED
+IRES = DV - IPRED
 IWRES = IRES/W
 Y = IPRED + W*EPS(1)
 
 $THETA
-(0, 5)          ; CL (L/h)
-(0, 50)         ; V (L)
-(0, 1.2)        ; KA (1/h)
-(0, 0.1)        ; additive error
-(-2, 0.5, 2)    ; CRCL on CL
-(0, 1, 3)       ; SEX on V
+(0, 5)       ; CL (L/h)
+(0, 50)      ; V (L)
+(0, 1.2)     ; KA (1/h)
+(0, 0.1)     ; additive error
+(-2, 0.5, 2) ; CRCL on CL
+(0, 1, 3)    ; SEX on V
 
 $OMEGA 0.09     ; IIV CL
 $OMEGA 0.04     ; IIV V

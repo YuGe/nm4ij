@@ -14,7 +14,8 @@ public class NonmemFormattingModelBuilder implements FormattingModelBuilder {
         return FormattingModelProvider.createFormattingModelForPsiFile(
                 context.getContainingFile(),
                 new NonmemBlock(context.getContainingFile().getNode(), Indent.getNoneIndent(), null,
-                        new NonmemSpacing(context.getCodeStyleSettings())),
+                        new NonmemSpacing(context.getCodeStyleSettings(),
+                                new NonmemCommentAlignment(context.getContainingFile()))),
                 context.getCodeStyleSettings());
     }
 }

@@ -27,7 +27,8 @@ import static me.yuge.nonmem.psi.NonmemTypes.*;
  *       ({@code METHOD=1}, {@code IGNORE=@}, {@code SID=DROP}) without spaces;</li>
  *   <li>abbreviated code ($PK, $ERROR, ...): operators, commas and parentheses as configured.</li>
  * </ul>
- * Spaces inside an element ({@code (0,  1)}, the $PROBLEM title) and before comments are kept.
+ * Spaces inside an element ({@code (0,  1)}, the $PROBLEM title) are kept, and so are those before a comment,
+ * except for trailing comments of consecutive lines, which are aligned (see {@link NonmemCommentAlignment}).
  * Line breaks are always kept: between elements they separate lines, inside a statement they follow '&'.
  */
 final class NonmemSpacing {
@@ -39,15 +40,24 @@ final class NonmemSpacing {
     private final CommonCodeStyleSettings common;
     private final NonmemCodeStyleSettings custom;
 
-    NonmemSpacing(@NotNull CodeStyleSettings settings) {
+    private final NonmemCommentAlignment comments;
+
+    NonmemSpacing(@NotNull CodeStyleSettings settings, @NotNull NonmemCommentAlignment comments) {
+        this.comments = comments;
         this.common = settings.getCommonSettings(NonmemLanguage.INSTANCE);
         this.custom = settings.getCustomSettings(NonmemCodeStyleSettings.class);
+    }
+
+    @NotNull NonmemCommentAlignment comments() {
+        return comments;
     }
 
     @Nullable Spacing get(@NotNull ASTNode parent, @NotNull ASTNode node1, @NotNull ASTNode node2) {
         PsiElement p = parent.getPsi();
         PsiElement c1 = node1.getPsi();
         PsiElement c2 = node2.getPsi();
+        // Aligned trailing comments: one space, the alignment adds the rest.
+        if (c2 instanceof PsiComment && comments.isAligned(node2)) return spaces(true);
         if (c1 instanceof PsiComment || c2 instanceof PsiComment) return null;
         if (c1 instanceof PsiErrorElement || c2 instanceof PsiErrorElement) return null;
         IElementType t1 = node1.getElementType();
